@@ -30,6 +30,13 @@ npm test
 
 Die Tests prüfen den HTML-Export, erneutes Öffnen, lokale Verlaufsdaten und das Escaping mit einer echten DOM-Implementierung. Drucklayout und Zwischenablage zusätzlich manuell im Browser prüfen. Beiträge und Hinweise: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md).
 
+## Wartung und Beitragsverlauf
+
+Die Konten [Jones-009](https://github.com/Jones-009) und
+[jones009-net](https://github.com/jones009-net) gehören zum selben Maintainer.
+Öffentliche frühere Fehleranalysen und die Zuordnung der Konten sind in
+[MAINTAINERS.md](MAINTAINERS.md) dokumentiert.
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
