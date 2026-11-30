@@ -1,0 +1,16 @@
+{
+  "name": "etiketten-generator-oss",
+  "version": "2.1.1",
+  "private": true,
+  "description": "Local browser-based label generator",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

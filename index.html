@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etiketten Generator v2.1.1 mit Druckverlauf und Colorpicker</title>
+    <style id="applicationStyles">
+        /* --- GRUND-STYLING & UI --- */
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            background-color: #f0f0f0;
+            color: #333;
+            --label-width: 24.55cm;
+            --box-width: 5.55cm;
+            --label-height: 5.6cm;
+            --box-height: 2.8cm;
+        }
+
+        body.offset-disabled {
+            --label-width: 24.3cm;
+            --box-width: 5.3cm;
+        }
+
+        body.compact-labels {
+            --label-height: 3.5cm;
+            --box-height: 3.5cm;
+        }
+
+        .no-print {
+            background: #fff;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 1200px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .no-print h2 {
+            margin-top: 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+
+        .config-header {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: start;
+            gap: 10px;
+        }
+
+        .offset-toggle,
+        .format-toggle {
+            height: 24px;
+            padding: 0 7px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #f7f7f7;
+            color: #777;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .offset-toggle.active,
+        .format-toggle.active {
+            border-color: #8eafd0;
+            background: #edf4fa;
+            color: #355b7d;
+        }
+
+        .offset-toggle:focus-visible,
+        .format-toggle:focus-visible {
+            outline: 2px solid #5c88b0;
+            outline-offset: 2px;
+        }
+
+        .forms-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .form-block {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .form-block.compact-only,
+        .label.compact-only {
+            display: none;
+        }
+
+        body.compact-labels .form-block.compact-only {
+            display: grid;
+        }
+
+        body.compact-labels .label.compact-only {
+            display: flex;
+        }
+
+        .form-block h3 {
+            grid-column: span 2;
+            margin: 0 0 10px 0;
+            color: #007bff;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group.full-width {
+            grid-column: span 2;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 3px;
+            font-size: 13px;
+        }
+
+        input[type="text"], select {
+            padding: 6px;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            min-width: 0;
+        }
+
+        .preset-select {
+            max-width: 210px;
+        }
+
+        .color-control {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 42px;
+            gap: 6px;
+            align-items: center;
+            max-width: 210px;
+        }
+
+        .color-control select {
+            width: 100%;
+        }
+
+        .color-picker {
+            width: 42px;
+            height: 31px;
+            padding: 2px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .color-picker::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .color-picker::-webkit-color-swatch {
+            border: 0;
+            border-radius: 2px;
+        }
+
+        .arrow-toggle-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .arrow-toggle {
+            width: 42px;
+            height: 30px;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            background: #fff;
+            color: #222;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .arrow-toggle.active {
+            background: #007bff;
+            border-color: #0056b3;
+            color: #fff;
+        }
+
+        .arrow-toggle:focus-visible {
+            outline: 2px solid #0056b3;
+            outline-offset: 2px;
+        }
+
+        .print-btn {
+            width: 100%;
+            padding: 15px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 20px;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .print-btn:hover {
+            background: #218838;
+        }
+
+        .utility-panel {
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        .utility-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-weight: 700;
+            flex-wrap: wrap;
+        }
+
+        .copy-arrows {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .copy-arrow,
+        .history-btn {
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            background: #fff;
+            color: #222;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .copy-arrow {
+            width: 34px;
+            height: 30px;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .copy-arrow:hover,
+        .history-btn:hover {
+            background: #edf4fa;
+            border-color: #8eafd0;
+        }
+
+        .history-controls {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto auto;
+            gap: 8px;
+        }
+
+        .history-select {
+            min-width: 0;
+        }
+
+        .history-btn {
+            padding: 0 12px;
+            font-size: 14px;
+        }
+
+        .history-btn:disabled,
+        .history-select:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* --- DRUCK-LAYOUT (A4 Querformat) --- */
+        .page-container {
+            width: 29.7cm;
+            height: 21cm;
+            background: white;
+            margin: 20px auto;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.2cm;
+        }
+
+        .label {
+            width: var(--label-width);
+            height: var(--label-height);
+            flex: 0 0 var(--label-height);
+            display: flex;
+            box-sizing: border-box;
+            border: 0;
+            position: relative;
+            background: #ffffff;
+            overflow: hidden;
+            --department-color: #333333;
+        }
+
+        /* Der Department-Rahmen liegt innen und verändert die Etikettengröße nicht. */
+        .label::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            box-sizing: border-box;
+            border: 4px solid var(--department-color);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Zwei echte Farbflächen statt eines Druckverlaufs. */
+        .label-colors {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 19cm;
+            height: var(--label-height);
+            display: flex;
+            z-index: 0;
+        }
+
+        .label-color-left,
+        .label-color-right {
+            width: 9.5cm;
+            height: var(--label-height);
+            flex: 0 0 9.5cm;
+        }
+
+        .text-area {
+            width: 19cm;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0.5cm;
+            box-sizing: border-box;
+            white-space: nowrap;
+            color: #000;
+            position: relative;
+            z-index: 1;
+        }
+
+        .content-row {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            --arrow-width: 1.4cm;
+            --arrow-height: 2.7cm;
+            --arrow-right: 0.3cm;
+            --arrow-gap: 0.55cm;
+        }
+
+        body.compact-labels .content-row {
+            --arrow-width: 0.9cm;
+            --arrow-height: 1.75cm;
+            --arrow-gap: 0.4cm;
+        }
+
+        .text-stack {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .text-area.has-arrow .text-stack {
+            right: calc(var(--arrow-right) + var(--arrow-width) + var(--arrow-gap));
+        }
+
+        .arrow-indicator {
+            display: none;
+            position: absolute;
+            top: calc(50% - 0.25cm);
+            right: var(--arrow-right);
+            width: var(--arrow-width);
+            height: var(--arrow-height);
+            transform: translateY(-50%);
+        }
+
+        body.compact-labels .arrow-indicator {
+            top: calc(50% - 0.15cm);
+        }
+
+        .text-area.has-arrow .arrow-indicator {
+            display: block;
+        }
+
+        .arrow-indicator::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: #000;
+        }
+
+        .arrow-indicator.up::before {
+            clip-path: polygon(
+                50% 0,
+                100% 34%,
+                71% 34%,
+                71% 100%,
+                29% 100%,
+                29% 34%,
+                0 34%
+            );
+        }
+
+        .arrow-indicator.down::before {
+            clip-path: polygon(
+                29% 0,
+                71% 0,
+                71% 66%,
+                100% 66%,
+                50% 100%,
+                0 66%,
+                29% 66%
+            );
+        }
+
+        .line1 {
+            font-size: 50pt;
+            line-height: 1.1;
+        }
+
+        .line1 .bold { font-weight: 700; }
+        .line1 .normal { font-weight: 500; }
+
+        .line2 {
+            font-size: 35pt;
+            font-weight: 500;
+            line-height: 1.1;
+        }
+
+        .boxes-area {
+            width: var(--box-width);
+            height: var(--label-height);
+            display: flex;
+            flex-direction: column;
+            background: white;
+            position: relative;
+            z-index: 1;
+        }
+
+        .box {
+            width: var(--box-width);
+            height: var(--box-height);
+            box-sizing: border-box;
+            border-left: 2px solid #000;
+            border-bottom: 2px solid #000;
+            display: flex;
+            justify-content: flex-end;
+            align-items: flex-start;
+            padding: 3px 5px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .box:first-child {
+            border-top: 2px solid #000;
+            border-right: 2px solid #000;
+        }
+
+        .box:last-child {
+            border-bottom: 2px solid #000;
+            border-right: 2px solid #000;
+        }
+
+        body.compact-labels .storage-box {
+            display: none;
+        }
+
+        body.compact-labels .barcode-box {
+            height: var(--label-height);
+            border-top: 2px solid #000;
+        }
+
+        /* --- KOMPAKTE 16:9-BILDSCHIRMANSICHT --- */
+        @media screen {
+            html, body {
+                width: 100%;
+                height: 100%;
+            }
+
+            body {
+                box-sizing: border-box;
+                display: grid;
+                grid-template-columns: minmax(520px, 0.9fr) minmax(0, 1.1fr);
+                gap: 10px;
+                padding: 10px;
+                overflow: hidden;
+            }
+
+            .no-print {
+                width: auto;
+                height: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                padding: 8px 10px;
+                margin: 0;
+                max-width: none;
+                overflow-x: hidden;
+                overflow-y: auto;
+                scrollbar-gutter: stable;
+            }
+
+            .no-print h2 {
+                flex: 0 0 auto;
+                margin: 0 0 6px;
+                padding-bottom: 4px;
+                font-size: 18px;
+                line-height: 1.1;
+            }
+
+            .config-header {
+                flex: 0 0 auto;
+            }
+
+            .offset-toggle,
+            .format-toggle {
+                height: 20px;
+                padding: 0 5px;
+                font-size: 10px;
+            }
+
+            .format-toggle {
+                height: 26px;
+                padding: 0 9px;
+                font-size: 11px;
+            }
+
+            .forms-grid {
+                flex: 1 0 auto;
+                min-height: 547px;
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: repeat(2, minmax(270px, 1fr));
+                gap: 7px;
+                margin-bottom: 7px;
+            }
+
+            body.compact-labels .forms-grid {
+                min-height: 730px;
+                grid-template-rows: repeat(3, minmax(240px, 1fr));
+                gap: 5px;
+            }
+
+            body.compact-labels .form-block {
+                min-height: 240px;
+                padding: 5px 6px;
+                gap: 2px 6px;
+            }
+
+            body.compact-labels .form-block h3 {
+                font-size: 14px;
+            }
+
+            body.compact-labels .form-block label {
+                margin-bottom: 0;
+                font-size: 10px;
+            }
+
+            body.compact-labels .form-block input[type="text"],
+            body.compact-labels .form-block select {
+                height: 23px;
+                padding: 1px 4px;
+                font-size: 12px;
+            }
+
+            body.compact-labels .form-block .arrow-toggle {
+                width: 30px;
+                height: 20px;
+                font-size: 16px;
+            }
+
+            .form-block {
+                min-width: 0;
+                min-height: 270px;
+                box-sizing: border-box;
+                grid-template-rows: auto repeat(6, minmax(0, 1fr));
+                gap: 3px 7px;
+                padding: 7px;
+                overflow: visible;
+            }
+
+            .form-block h3 {
+                margin: 0;
+                font-size: 15px;
+                line-height: 1;
+            }
+
+            .input-group {
+                min-width: 0;
+                min-height: 0;
+                justify-content: center;
+            }
+
+            label {
+                margin-bottom: 1px;
+                font-size: 10.5px;
+                line-height: 1;
+            }
+
+            input[type="text"], select {
+                width: 100%;
+                height: 26px;
+                box-sizing: border-box;
+                padding: 2px 5px;
+                font-size: 13px;
+                line-height: 1.1;
+            }
+
+            .preset-select {
+                max-width: none;
+            }
+
+            .arrow-toggle {
+                width: 34px;
+                height: 24px;
+                font-size: 18px;
+            }
+
+            .print-btn {
+                flex: 0 0 36px;
+                height: 36px;
+                padding: 5px;
+                font-size: 16px;
+            }
+
+            .utility-panel {
+                flex: 0 0 auto;
+                margin-top: 7px;
+                padding: 7px;
+            }
+
+            .utility-header {
+                margin-bottom: 6px;
+                font-size: 13px;
+            }
+
+            .copy-arrow {
+                width: 30px;
+                height: 24px;
+                font-size: 17px;
+            }
+
+            .history-controls {
+                grid-template-columns: minmax(0, 1fr) auto auto auto;
+                gap: 6px;
+            }
+
+            .history-btn {
+                height: 26px;
+                padding: 0 8px;
+                font-size: 12px;
+            }
+
+            .preview-panel {
+                min-width: 0;
+                min-height: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                border-radius: 8px;
+                background: #dedede;
+            }
+
+            .page-container {
+                flex: 0 0 auto;
+                margin: 0;
+                transform-origin: center center;
+            }
+        }
+
+        /* --- DRUCK-EINSTELLUNGEN --- */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 0;
+            }
+
+            html, body {
+                width: 29.7cm;
+                height: 21cm;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            body {
+                display: block;
+                background: none;
+                overflow: hidden;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .preview-panel {
+                width: 29.7cm;
+                height: 21cm;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+            }
+
+            .page-container {
+                flex: 0 0 auto;
+                box-shadow: none;
+                margin: 0;
+                width: 29.7cm;
+                height: 21cm;
+                align-items: center;
+                justify-content: center;
+                gap: 0.2cm;
+                transform: none !important;
+                page-break-after: auto;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <template id="applicationTemplate">
+    <div class="no-print">
+        <div class="config-header">
+            <button
+                type="button"
+                class="format-toggle"
+                id="formatToggle"
+                aria-pressed="false"
+                title="Fünf Etiketten mit 35 mm Höhe und nur Artikelbarcode"
+            >5er / 35 mm</button>
+            <h2>Etiketten Konfigurator v2.1.1 mit Druckverlauf und Colorpicker</h2>
+            <button
+                type="button"
+                class="offset-toggle active"
+                id="offsetToggle"
+                aria-pressed="true"
+                title="Breite der rechten Felder um 2,5 mm erhöhen"
+            >Offset +2,5 mm</button>
+        </div>
+
+        <div class="utility-panel">
+            <div class="utility-header">
+                <span>Druckverlauf</span>
+                <div class="copy-arrows" aria-label="Pfeile zum Kopieren">
+                    <span>Pfeile zum Kopieren</span>
+                    <button type="button" class="copy-arrow" data-copy-symbol="⬆" title="⬆ kopieren">⬆</button>
+                    <button type="button" class="copy-arrow" data-copy-symbol="⬇" title="⬇ kopieren">⬇</button>
+                </div>
+            </div>
+            <div class="history-controls">
+                <select class="history-select" id="historySelect" aria-label="Druckverlauf"></select>
+                <button type="button" class="history-btn" id="saveHistoryButton" title="Aktuellen Stand als ausgefüllte HTML-Datei herunterladen">HTML speichern</button>
+                <button type="button" class="history-btn" id="loadHistoryButton">Laden</button>
+                <button type="button" class="history-btn" id="clearHistoryButton">Leeren</button>
+            </div>
+        </div>
+
+        <div class="forms-grid" id="formsContainer"></div>
+
+        <button type="button" class="print-btn" id="printButton">🖨️ Alle 3 Etiketten drucken</button>
+    </div>
+
+    <div class="preview-panel">
+        <div class="page-container" id="printPage"></div>
+    </div>
+    </template>
+    <main id="applicationRoot"></main>
+
+    <script id="applicationScript">
+        const LABEL_COUNT = 5;
+        const HISTORY_STORAGE_KEY = 'etikettenGenerator.v2.1.1.printHistory';
+        const SAVED_STATE_ELEMENT_ID = 'etikettenSavedState';
+        const MAX_HISTORY_ITEMS = 10;
+        let lastSavedHistorySignature = '';
+        let lastSavedHistoryAt = 0;
+
+        const colorOptions = `
+            <option value="custom">Eigene Farbe</option>
+            <option value="#ffffff">Weiß</option>
+            <option value="#e06666">Rot</option>
+            <option value="#ffd966">Gelb</option>
+            <option value="#6fa8dc">Blau</option>
+            <option value="#93c47d">Grün</option>
+        `;
+
+        const lengthOptions = `
+            <option value="manual">Manuell</option>
+            <option value="1.5">1,5 m – Weiß</option>
+            <option value="3">3 m – Rot</option>
+            <option value="5">5 m – Gelb</option>
+            <option value="10">10 m – Blau</option>
+            <option value="15">15 m – Blau / Gelb</option>
+            <option value="20">20 m – Grün</option>
+            <option value="25">25 m – Grün / Gelb</option>
+            <option value="30">30 m – Grün / Blau</option>
+        `;
+
+        const lengthPresets = {
+            "1.5": ["#ffffff", "#ffffff"],
+            "3": ["#e06666", "#e06666"],
+            "5": ["#ffd966", "#ffd966"],
+            "10": ["#6fa8dc", "#6fa8dc"],
+            "15": ["#6fa8dc", "#ffd966"],
+            "20": ["#93c47d", "#93c47d"],
+            "25": ["#93c47d", "#ffd966"],
+            "30": ["#93c47d", "#6fa8dc"]
+        };
+
+        const departmentOptions = `
+            <option value="neutral">Neutral</option>
+            <option value="rigging">Rigging – Gelb</option>
+            <option value="licht">Licht – Rot</option>
+            <option value="ton">Ton – Blau</option>
+            <option value="video">Video – Grün</option>
+        `;
+
+        const departmentColors = {
+            neutral: "#333333",
+            rigging: "#ffdf00",
+            licht: "#ff2020",
+            ton: "#0077ff",
+            video: "#00c853"
+        };
+
+        const defaultData = [
+            { l1p1: "", l1p2: "", l2: "", c1: "#ffffff", c2: "#ffffff", length: "manual", department: "neutral", arrow: "" },
+            { l1p1: "", l1p2: "", l2: "", c1: "#ffffff", c2: "#ffffff", length: "manual", department: "neutral", arrow: "" },
+            { l1p1: "", l1p2: "", l2: "", c1: "#ffffff", c2: "#ffffff", length: "manual", department: "neutral", arrow: "" },
+            { l1p1: "", l1p2: "", l2: "", c1: "#ffffff", c2: "#ffffff", length: "manual", department: "neutral", arrow: "" },
+            { l1p1: "", l1p2: "", l2: "", c1: "#ffffff", c2: "#ffffff", length: "manual", department: "neutral", arrow: "" }
+        ];
+
+        function initApp() {
+            // Keep the reusable template untouched: it must never contain input or history.
+            const applicationRoot = document.getElementById('applicationRoot');
+            applicationRoot.replaceChildren(
+                document.getElementById('applicationTemplate').content.cloneNode(true)
+            );
+            // Register static controls after cloning the inert template.
+            document.getElementById('formatToggle').addEventListener('click', toggleCompactLabels);
+            document.getElementById('offsetToggle').addEventListener('click', toggleWidthOffset);
+            document.getElementById('saveHistoryButton').addEventListener('click', saveCurrentHistoryLocally);
+            document.getElementById('loadHistoryButton').addEventListener('click', loadSelectedHistory);
+            document.getElementById('clearHistoryButton').addEventListener('click', clearPrintHistory);
+            document.getElementById('printButton').addEventListener('click', printCurrentLabels);
+            applicationRoot.querySelectorAll('[data-copy-symbol]').forEach((button) => {
+                button.addEventListener('click', () => copySymbol(button.dataset.copySymbol, button));
+            });
+            const formsContainer = document.getElementById('formsContainer');
+            const printPage = document.getElementById('printPage');
+
+            formsContainer.innerHTML = '';
+            printPage.innerHTML = '';
+
+            for (let i = 1; i <= LABEL_COUNT; i++) {
+                const data = defaultData[i - 1];
+
+                formsContainer.innerHTML += `
+                    <div class="form-block${i > 3 ? ' compact-only' : ''}">
+                        <h3>Etikett ${i}</h3>
+                        <div class="input-group full-width">
+                            <label for="l1p1_${i}">Zeile 1 (Fett):</label>
+                            <input type="text" id="l1p1_${i}" value="${data.l1p1}" oninput="updateLabel(${i})">
+                        </div>
+                        <div class="input-group full-width">
+                            <label for="l1p2_${i}">Zeile 1 (Normal):</label>
+                            <input type="text" id="l1p2_${i}" value="${data.l1p2}" oninput="updateLabel(${i})">
+                        </div>
+                        <div class="input-group full-width">
+                            <label for="l2_${i}">Zeile 2 (Klein):</label>
+                            <input type="text" id="l2_${i}" value="${data.l2}" oninput="updateLabel(${i})">
+                        </div>
+                        <div class="input-group full-width">
+                            <label>Artikelposition:</label>
+                            <div class="arrow-toggle-group" role="group" aria-label="Artikelposition Etikett ${i}">
+                                <button type="button" class="arrow-toggle" id="arrow_up_${i}" onclick="toggleArrow(${i}, 'up')" aria-pressed="false" title="Artikel ist oberhalb vom Etikett">⬆</button>
+                                <button type="button" class="arrow-toggle" id="arrow_down_${i}" onclick="toggleArrow(${i}, 'down')" aria-pressed="false" title="Artikel ist unterhalb vom Etikett">⬇</button>
+                            </div>
+                            <input type="hidden" id="arrow_${i}" value="${data.arrow}">
+                        </div>
+                        <div class="input-group">
+                            <label for="length_${i}">Länge / Farbcode:</label>
+                            <select class="preset-select" id="length_${i}" onchange="applyLengthPreset(${i})">${lengthOptions}</select>
+                        </div>
+                        <div class="input-group">
+                            <label for="department_${i}">Department-Rahmen:</label>
+                            <select class="preset-select" id="department_${i}" onchange="updateLabel(${i})">${departmentOptions}</select>
+                        </div>
+                        <div class="input-group">
+                            <label for="c1_${i}">Farbe links:</label>
+                            <div class="color-control">
+                                <select id="c1_${i}" onchange="manualColorChanged(${i}, '1')">${colorOptions}</select>
+                                <input type="color" class="color-picker" id="cp1_${i}" value="${data.c1}" oninput="colorPickerChanged(${i}, '1')" aria-label="Eigene Farbe links Etikett ${i}" title="Eigene Farbe links wählen">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="c2_${i}">Farbe rechts:</label>
+                            <div class="color-control">
+                                <select id="c2_${i}" onchange="manualColorChanged(${i}, '2')">${colorOptions}</select>
+                                <input type="color" class="color-picker" id="cp2_${i}" value="${data.c2}" oninput="colorPickerChanged(${i}, '2')" aria-label="Eigene Farbe rechts Etikett ${i}" title="Eigene Farbe rechts wählen">
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                printPage.innerHTML += `
+                    <div class="label${i > 3 ? ' compact-only' : ''}" id="label_${i}">
+                        <div class="label-colors" aria-hidden="true">
+                            <div class="label-color-left"></div>
+                            <div class="label-color-right"></div>
+                        </div>
+                        <div class="text-area">
+                            <div class="content-row">
+                                <div class="text-stack">
+                                    <div class="line1">
+                                        <span class="bold l1p1"></span><span class="normal l1p2"></span>
+                                    </div>
+                                    <div class="line2 l2"></div>
+                                </div>
+                                <div class="arrow-indicator" aria-hidden="true"></div>
+                            </div>
+                        </div>
+                        <div class="boxes-area">
+                            <div class="box storage-box">Lagerplatz</div>
+                            <div class="box barcode-box">Artikelbarcode</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            for (let i = 1; i <= LABEL_COUNT; i++) {
+                const data = defaultData[i - 1];
+                setColorControl(i, '1', data.c1);
+                setColorControl(i, '2', data.c2);
+                document.getElementById(`length_${i}`).value = data.length;
+                document.getElementById(`department_${i}`).value = data.department;
+                document.getElementById(`arrow_${i}`).value = data.arrow;
+                updateLabel(i);
+            }
+
+            const embeddedState = readEmbeddedSavedState();
+            if (embeddedState) {
+                restorePrintState(embeddedState);
+            } else {
+                syncLayoutControls();
+            }
+
+            updateHistorySelect();
+            requestAnimationFrame(fitPreviewToViewport);
+        }
+
+        function readEmbeddedSavedState() {
+            const node = document.getElementById(SAVED_STATE_ELEMENT_ID);
+            const text = node?.textContent?.trim();
+
+            if (!text) return null;
+
+            try {
+                const parsed = JSON.parse(text);
+                const state = parsed?.current || parsed;
+                return state && Array.isArray(state.labels) ? state : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function applyLengthPreset(id) {
+            const selectedLength = document.getElementById(`length_${id}`).value;
+            const colors = lengthPresets[selectedLength];
+
+            if (colors) {
+                setColorControl(id, '1', colors[0]);
+                setColorControl(id, '2', colors[1]);
+            }
+
+            updateLabel(id);
+        }
+
+        function normalizeHexColor(value, fallback = '#ffffff') {
+            const raw = String(value || '').trim();
+            const shortMatch = raw.match(/^#([0-9a-f]{3})$/i);
+            const fullMatch = raw.match(/^#([0-9a-f]{6})$/i);
+
+            if (shortMatch) {
+                return `#${shortMatch[1].split('').map((part) => part + part).join('')}`.toLowerCase();
+            }
+
+            return fullMatch ? `#${fullMatch[1].toLowerCase()}` : fallback;
+        }
+
+        function setColorControl(id, side, value) {
+            const color = normalizeHexColor(value);
+            const select = document.getElementById(`c${side}_${id}`);
+            const picker = document.getElementById(`cp${side}_${id}`);
+
+            if (picker) picker.value = color;
+            if (select) {
+                select.value = color;
+                if (select.value !== color) select.value = 'custom';
+            }
+        }
+
+        function getColorControlValue(id, side) {
+            return normalizeHexColor(document.getElementById(`cp${side}_${id}`)?.value);
+        }
+
+        function manualColorChanged(id, side) {
+            const selectedColor = document.getElementById(`c${side}_${id}`).value;
+
+            if (selectedColor !== 'custom') setColorControl(id, side, selectedColor);
+            document.getElementById(`length_${id}`).value = 'manual';
+            updateLabel(id);
+        }
+
+        function colorPickerChanged(id, side) {
+            setColorControl(id, side, getColorControlValue(id, side));
+            document.getElementById(`length_${id}`).value = 'manual';
+            updateLabel(id);
+        }
+
+        function toggleArrow(id, direction) {
+            const arrowInput = document.getElementById(`arrow_${id}`);
+            arrowInput.value = arrowInput.value === direction ? '' : direction;
+            updateLabel(id);
+        }
+
+        function syncLayoutControls() {
+            const compactEnabled = document.body.classList.contains('compact-labels');
+            const offsetEnabled = !document.body.classList.contains('offset-disabled');
+            const formatButton = document.getElementById('formatToggle');
+            const offsetButton = document.getElementById('offsetToggle');
+            const printButton = document.getElementById('printButton');
+
+            formatButton.classList.toggle('active', compactEnabled);
+            formatButton.setAttribute('aria-pressed', compactEnabled ? 'true' : 'false');
+
+            offsetButton.classList.toggle('active', offsetEnabled);
+            offsetButton.setAttribute('aria-pressed', offsetEnabled ? 'true' : 'false');
+
+            printButton.textContent = compactEnabled
+                ? '🖨️ Alle 5 Etiketten drucken'
+                : '🖨️ Alle 3 Etiketten drucken';
+        }
+
+        function toggleWidthOffset() {
+            document.body.classList.toggle('offset-disabled');
+            syncLayoutControls();
+
+            requestAnimationFrame(() => {
+                for (let i = 1; i <= LABEL_COUNT; i++) scaleSingleTextToFit(i);
+                fitPreviewToViewport();
+            });
+        }
+
+        function toggleCompactLabels() {
+            document.body.classList.toggle('compact-labels');
+            syncLayoutControls();
+
+            requestAnimationFrame(() => {
+                for (let i = 1; i <= LABEL_COUNT; i++) scaleSingleTextToFit(i);
+                fitPreviewToViewport();
+            });
+        }
+
+        function getActiveLabelCount() {
+            return document.body.classList.contains('compact-labels') ? LABEL_COUNT : 3;
+        }
+
+        function selectValueOrFallback(select, value, fallback) {
+            select.value = value || fallback;
+            if (select.value !== (value || fallback)) select.value = fallback;
+        }
+
+        function getCurrentLabelData(id) {
+            return {
+                l1p1: document.getElementById(`l1p1_${id}`).value,
+                l1p2: document.getElementById(`l1p2_${id}`).value,
+                l2: document.getElementById(`l2_${id}`).value,
+                c1: getColorControlValue(id, '1'),
+                c2: getColorControlValue(id, '2'),
+                length: document.getElementById(`length_${id}`).value,
+                department: document.getElementById(`department_${id}`).value,
+                arrow: document.getElementById(`arrow_${id}`).value
+            };
+        }
+
+        function setLabelData(id, data) {
+            const fallback = defaultData[id - 1];
+
+            document.getElementById(`l1p1_${id}`).value = data?.l1p1 ?? fallback.l1p1;
+            document.getElementById(`l1p2_${id}`).value = data?.l1p2 ?? fallback.l1p2;
+            document.getElementById(`l2_${id}`).value = data?.l2 ?? fallback.l2;
+            document.getElementById(`arrow_${id}`).value = data?.arrow ?? fallback.arrow;
+
+            setColorControl(id, '1', data?.c1 ?? fallback.c1);
+            setColorControl(id, '2', data?.c2 ?? fallback.c2);
+            selectValueOrFallback(document.getElementById(`length_${id}`), data?.length, fallback.length);
+            selectValueOrFallback(document.getElementById(`department_${id}`), data?.department, fallback.department);
+
+            updateLabel(id);
+        }
+
+        function collectPrintState(source = 'print') {
+            const labels = [];
+
+            for (let i = 1; i <= LABEL_COUNT; i++) {
+                labels.push(getCurrentLabelData(i));
+            }
+
+            return {
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                version: '2.1.1',
+                source,
+                printedAt: new Date().toISOString(),
+                compactLabels: document.body.classList.contains('compact-labels'),
+                offsetEnabled: !document.body.classList.contains('offset-disabled'),
+                activeCount: getActiveLabelCount(),
+                labels
+            };
+        }
+
+        function readPrintHistory() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
+                return Array.isArray(parsed)
+                    ? parsed.filter((entry) => entry && Array.isArray(entry.labels)).slice(0, MAX_HISTORY_ITEMS)
+                    : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function writePrintHistory(history) {
+            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, MAX_HISTORY_ITEMS)));
+        }
+
+        function historySignature(entry) {
+            return JSON.stringify({
+                source: entry.source || 'print',
+                compactLabels: entry.compactLabels,
+                offsetEnabled: entry.offsetEnabled,
+                activeCount: entry.activeCount,
+                labels: entry.labels
+            });
+        }
+
+        function savePrintHistory(options = {}) {
+            const force = options?.force === true;
+            const source = typeof options?.source === 'string' ? options.source : 'print';
+            const entry = collectPrintState(source);
+            const signature = historySignature(entry);
+            const now = Date.now();
+
+            if (!force && signature === lastSavedHistorySignature && now - lastSavedHistoryAt < 2000) return;
+
+            try {
+                const history = readPrintHistory();
+                history.unshift(entry);
+                writePrintHistory(history);
+                lastSavedHistorySignature = signature;
+                lastSavedHistoryAt = now;
+                updateHistorySelect(entry.id);
+                return {
+                    entry,
+                    history: history.slice(0, MAX_HISTORY_ITEMS)
+                };
+            } catch (error) {
+                updateHistorySelect();
+                return null;
+            }
+        }
+
+        function formatHistoryDate(value) {
+            const date = new Date(value);
+
+            if (Number.isNaN(date.getTime())) return 'Unbekannte Zeit';
+
+            return new Intl.DateTimeFormat('de-DE', {
+                day: '2-digit',
+                month: '2-digit',
+                year: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(date);
+        }
+
+        function formatHistoryLabel(label = {}, index) {
+            const line1 = [label.l1p1, label.l1p2].filter(Boolean).join(' ').trim();
+            const line2 = (label.l2 || '').trim();
+            const text = [line1, line2].filter(Boolean).join(' / ');
+
+            return text ? `${index}: ${text}` : '';
+        }
+
+        function formatHistoryEntry(entry) {
+            const labels = (entry.labels || []).slice(0, entry.activeCount || 3);
+            const summary = labels
+                .map((label, index) => formatHistoryLabel(label, index + 1))
+                .filter(Boolean)
+                .slice(0, 2)
+                .join(' | ') || 'leer';
+            const format = entry.compactLabels ? '5er' : '3er';
+            const source = entry.source === 'file' ? 'HTML' : entry.source === 'local' ? 'Lokal' : 'Druck';
+
+            return `${formatHistoryDate(entry.printedAt)} - ${source} - ${format} - ${summary}`;
+        }
+
+        function updateHistorySelect(selectedId = '') {
+            const select = document.getElementById('historySelect');
+            const loadButton = document.getElementById('loadHistoryButton');
+            const clearButton = document.getElementById('clearHistoryButton');
+
+            if (!select) return;
+
+            const history = readPrintHistory();
+            select.innerHTML = '';
+
+            if (!history.length) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Keine Drucke gespeichert';
+                select.appendChild(option);
+                select.disabled = true;
+                loadButton.disabled = true;
+                clearButton.disabled = true;
+                return;
+            }
+
+            history.forEach((entry) => {
+                const option = document.createElement('option');
+                option.value = entry.id;
+                option.textContent = formatHistoryEntry(entry);
+                select.appendChild(option);
+            });
+
+            select.disabled = false;
+            loadButton.disabled = false;
+            clearButton.disabled = false;
+            if (selectedId) select.value = selectedId;
+        }
+
+        function restorePrintState(entry) {
+            document.body.classList.toggle('compact-labels', Boolean(entry.compactLabels));
+            document.body.classList.toggle('offset-disabled', entry.offsetEnabled === false);
+            syncLayoutControls();
+
+            for (let i = 1; i <= LABEL_COUNT; i++) {
+                setLabelData(i, entry.labels[i - 1] || defaultData[i - 1]);
+            }
+
+            requestAnimationFrame(() => {
+                for (let i = 1; i <= LABEL_COUNT; i++) scaleSingleTextToFit(i);
+                fitPreviewToViewport();
+            });
+        }
+
+        function loadSelectedHistory() {
+            const select = document.getElementById('historySelect');
+            const history = readPrintHistory();
+            const entry = history.find((item) => item.id === select.value);
+
+            if (entry) restorePrintState(entry);
+        }
+
+        function clearPrintHistory() {
+            if (!confirm('Druckverlauf wirklich löschen?')) return;
+
+            try {
+                localStorage.removeItem(HISTORY_STORAGE_KEY);
+            } finally {
+                updateHistorySelect();
+            }
+        }
+
+        function sanitizeFilenamePart(value, maxLength = 40) {
+            const cleaned = String(value || '')
+                .normalize('NFKC')
+                .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .replace(/^[. -]+|[. -]+$/g, '')
+                .replace(/-+/g, '-');
+            const shortened = Array.from(cleaned).slice(0, maxLength).join('').trim();
+
+            return shortened.replace(/^[. -]+|[. -]+$/g, '');
+        }
+
+        function getFirstLabelFilenamePart(entry) {
+            const firstLabel = entry?.labels?.[0] || {};
+            const firstLine = [firstLabel.l1p1, firstLabel.l1p2]
+                .filter(Boolean)
+                .join(' ');
+
+            return sanitizeFilenamePart(firstLine);
+        }
+
+        function getLabelFormatFilenamePart(entry) {
+            return entry?.compactLabels || entry?.activeCount === LABEL_COUNT ? '5er' : '3er';
+        }
+
+        function createDownloadFilename(dateValue, labelTitle = '', labelFormat = '3er') {
+            const date = new Date(dateValue);
+            const stamp = Number.isNaN(date.getTime())
+                ? new Date().toISOString()
+                : date.toISOString();
+            const titlePart = sanitizeFilenamePart(labelTitle);
+            const titleSegment = titlePart ? `-${titlePart}` : '';
+            const formatPart = labelFormat === '5er' ? '5er' : '3er';
+
+            return `etiketten-v2.1.1-mit-druckverlauf-und-colorpicker-${formatPart}${titleSegment}-${stamp.slice(0, 19).replace('T', '_').replace(/:/g, '-')}.html`;
+        }
+
+        function escapeEmbeddedJson(payload) {
+            // Valid JSON escapes keep HTML parser boundaries inert and round-trip text.
+            return JSON.stringify(payload, null, 2)
+                .replace(/</g, '\\u003c')
+                .replace(/>/g, '\\u003e')
+                .replace(/&/g, '\\u0026');
+        }
+
+        function createFilledHtmlDocument(payload) {
+            const exportPayload = createExportPayload(payload.current, payload.exportedAt);
+            const scriptOpen = '<' + `script type="application/json" id="${SAVED_STATE_ELEMENT_ID}">`;
+            const scriptClose = '<' + '/script>';
+            const savedStateTag = `${scriptOpen}\n${escapeEmbeddedJson(exportPayload)}\n${scriptClose}`;
+            // Rebuild from static application resources, never from the live document.
+            // The live DOM includes old history summaries and inactive label fields.
+            return [
+                '<!DOCTYPE html>',
+                '<html lang="de">',
+                '<head>',
+                '    <meta charset="UTF-8">',
+                '    <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+                '    <title>Etiketten Generator v2.1.1</title>',
+                '    <style id="applicationStyles">',
+                document.getElementById('applicationStyles').textContent,
+                '    </style>',
+                '</head>',
+                '<body>',
+                '    <template id="applicationTemplate">',
+                document.getElementById('applicationTemplate').innerHTML,
+                '    </template>',
+                '    <main id="applicationRoot"></main>',
+                '    <' + 'script id="applicationScript">',
+                document.getElementById('applicationScript').textContent,
+                scriptClose,
+                savedStateTag,
+                '</body>',
+                '</html>'
+            ].join('\n');
+        }
+
+        function createExportPayload(entry = {}, exportedAt = new Date().toISOString()) {
+            const compactLabels = Boolean(entry.compactLabels);
+            const activeCount = compactLabels ? LABEL_COUNT : 3;
+            const labelFields = ['l1p1', 'l1p2', 'l2', 'c1', 'c2', 'length', 'department', 'arrow'];
+            const labels = Array.from({ length: activeCount }, (_, index) => {
+                const label = entry.labels?.[index] || {};
+                return Object.fromEntries(labelFields.map((field) => [
+                    field,
+                    String(label[field] ?? defaultData[index][field])
+                ]));
+            });
+
+            // Whitelist the public file format. Ignore history and any unexpected fields.
+            return {
+                type: 'etiketten-generator-filled-html',
+                version: '2.1.1',
+                exportedAt,
+                current: {
+                    version: '2.1.1',
+                    source: 'file',
+                    printedAt: entry.printedAt || exportedAt,
+                    compactLabels,
+                    offsetEnabled: entry.offsetEnabled !== false,
+                    activeCount,
+                    labels
+                }
+            };
+        }
+
+        function downloadHtmlFile(filename, html) {
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function saveCurrentHistoryLocally() {
+            const result = savePrintHistory({ force: true, source: 'file' });
+            const entry = result?.entry || collectPrintState('file');
+            const payload = createExportPayload(entry);
+
+            downloadHtmlFile(
+                createDownloadFilename(entry.printedAt, getFirstLabelFilenamePart(entry), getLabelFormatFilenamePart(entry)),
+                createFilledHtmlDocument(payload)
+            );
+
+            const button = document.getElementById('saveHistoryButton');
+            if (!button) return;
+
+            button.textContent = 'HTML erstellt';
+            window.setTimeout(() => {
+                button.textContent = 'HTML speichern';
+            }, 900);
+        }
+
+        function printCurrentLabels() {
+            savePrintHistory();
+            window.print();
+        }
+
+        function fallbackCopySymbol(symbol, button) {
+            const helper = document.createElement('textarea');
+            helper.value = symbol;
+            helper.setAttribute('readonly', '');
+            helper.style.position = 'fixed';
+            helper.style.top = '-1000px';
+            document.body.appendChild(helper);
+            helper.select();
+            try {
+                document.execCommand('copy');
+                showCopiedSymbol(symbol, button);
+            } finally {
+                document.body.removeChild(helper);
+            }
+        }
+
+        function showCopiedSymbol(symbol, button) {
+            if (!button) return;
+
+            button.textContent = 'OK';
+            window.setTimeout(() => {
+                button.textContent = symbol;
+            }, 800);
+        }
+
+        function copySymbol(symbol, button) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(symbol)
+                    .then(() => showCopiedSymbol(symbol, button))
+                    .catch(() => fallbackCopySymbol(symbol, button));
+                return;
+            }
+
+            fallbackCopySymbol(symbol, button);
+        }
+
+        function updateLabel(id) {
+            const l1p1 = document.getElementById(`l1p1_${id}`).value;
+            const l1p2 = document.getElementById(`l1p2_${id}`).value;
+            const l2 = document.getElementById(`l2_${id}`).value;
+            const c1 = getColorControlValue(id, '1');
+            const c2 = getColorControlValue(id, '2');
+            const department = document.getElementById(`department_${id}`).value;
+            const arrowDirection = document.getElementById(`arrow_${id}`).value;
+
+            const labelDOM = document.getElementById(`label_${id}`);
+            const textArea = labelDOM.querySelector('.text-area');
+            const arrowIndicator = labelDOM.querySelector('.arrow-indicator');
+
+            labelDOM.querySelector('.l1p1').textContent = l1p1;
+            labelDOM.querySelector('.l1p2').textContent = l1p1 && l1p2 ? ` ${l1p2}` : l1p2;
+            labelDOM.querySelector('.l2').textContent = l2;
+            labelDOM.style.setProperty('--department-color', departmentColors[department]);
+
+            labelDOM.querySelector('.label-color-left').style.backgroundColor = c1;
+            labelDOM.querySelector('.label-color-right').style.backgroundColor = c2;
+
+            textArea.classList.toggle('has-arrow', arrowDirection !== '');
+            arrowIndicator.className = 'arrow-indicator';
+            if (arrowDirection) arrowIndicator.classList.add(arrowDirection);
+
+            ['up', 'down'].forEach((direction) => {
+                const button = document.getElementById(`arrow_${direction}_${id}`);
+                const active = arrowDirection === direction;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            requestAnimationFrame(() => scaleSingleTextToFit(id));
+        }
+
+        function scaleSingleTextToFit(id) {
+            const labelDOM = document.getElementById(`label_${id}`);
+            if (!labelDOM) return;
+
+            const textStack = labelDOM.querySelector('.text-stack');
+            const line1 = labelDOM.querySelector('.line1');
+            const line2 = labelDOM.querySelector('.line2');
+            if (!textStack || !line1 || !line2) return;
+
+            const maxWidth = Math.max(10, textStack.clientWidth);
+            const maxHeight = textStack.clientHeight;
+            const hasLine1 = line1.textContent.trim() !== '';
+            const hasLine2 = line2.textContent.trim() !== '';
+
+            line1.style.display = hasLine1 ? '' : 'none';
+            line2.style.display = hasLine2 ? '' : 'none';
+
+            if (!hasLine1 && !hasLine2) return;
+
+            if (hasLine1 && hasLine2) {
+                line1.style.fontSize = '50pt';
+                line2.style.fontSize = '35pt';
+
+                while (line1.scrollWidth > maxWidth && parseFloat(line1.style.fontSize) > 10) {
+                    line1.style.fontSize = (parseFloat(line1.style.fontSize) - 1) + 'pt';
+                }
+
+                while (line2.scrollWidth > maxWidth && parseFloat(line2.style.fontSize) > 10) {
+                    line2.style.fontSize = (parseFloat(line2.style.fontSize) - 1) + 'pt';
+                }
+
+                while (
+                    line1.scrollHeight + line2.scrollHeight > maxHeight
+                    && parseFloat(line1.style.fontSize) > 10
+                    && parseFloat(line2.style.fontSize) > 10
+                ) {
+                    line1.style.fontSize = (parseFloat(line1.style.fontSize) - 1) + 'pt';
+                    line2.style.fontSize = (parseFloat(line2.style.fontSize) - 1) + 'pt';
+                }
+            } else {
+                const singleLine = hasLine1 ? line1 : line2;
+                singleLine.style.fontSize = '110pt';
+
+                while (
+                    (singleLine.scrollWidth > maxWidth || singleLine.scrollHeight > maxHeight)
+                    && parseFloat(singleLine.style.fontSize) > 10
+                ) {
+                    singleLine.style.fontSize = (parseFloat(singleLine.style.fontSize) - 1) + 'pt';
+                }
+            }
+        }
+
+        function fitPreviewToViewport() {
+            const previewPanel = document.querySelector('.preview-panel');
+            const printPage = document.getElementById('printPage');
+
+            if (!previewPanel || !printPage || window.matchMedia('print').matches) return;
+
+            printPage.style.transform = 'scale(1)';
+            const scale = Math.min(
+                previewPanel.clientWidth / printPage.offsetWidth,
+                previewPanel.clientHeight / printPage.offsetHeight,
+                1
+            );
+
+            printPage.style.transform = `scale(${Math.max(scale, 0.1)})`;
+        }
+
+        window.addEventListener('beforeprint', savePrintHistory);
+        window.onload = initApp;
+
+        window.onresize = () => {
+            for (let i = 1; i <= LABEL_COUNT; i++) scaleSingleTextToFit(i);
+            fitPreviewToViewport();
+        };
+    </script>
+</body>
+</html>
